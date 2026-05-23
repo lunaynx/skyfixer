@@ -4,7 +4,8 @@ plugins {
 }
 
 // DO NOT set group = ...!
-version = "${property("mod.version")}+${sc.current.version}"
+val archiveMinecraftVersion: String = sc.properties["mod.mc_archive"]
+version = "${property("mod.version")}+$archiveMinecraftVersion"
 base.archivesName = property("mod.id") as String
 
 val requiredJava: JavaVersion = when {
@@ -72,13 +73,28 @@ tasks {
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
     }
 
-    // Builds the version into a shared folder in `build/libs/${mod version}/`
-    register<Copy>("buildAndCollect") {
-        group = "build"
+    val requestedTaskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+    val buildSourcesJar = requestedTaskNames.any {
+        it == "sourcesJar" || it == "remapSourcesJar" || it.startsWith("publish")
+    }
+    val buildDevJar = requestedTaskNames.any { it == "jar" }
 
-        // loomx.mod(Sources)Jar returns the jar task for the applied loom variant
-        from(loomx.modJar.map { it.archiveFile }, loomx.modSourcesJar.map { it.archiveFile })
-        into(rootProject.layout.buildDirectory.file("libs/${project.property("mod.version")}"))
-        dependsOn("build")
+    matching { it.name == "sourcesJar" || it.name == "remapSourcesJar" }.configureEach {
+        onlyIf("sources jars are requested explicitly or for publishing") { buildSourcesJar }
+    }
+
+    named<AbstractArchiveTask>("jar") {
+        if (findByName("remapJar") == null) {
+            destinationDirectory = rootProject.layout.buildDirectory.dir("libs")
+        } else {
+            archiveClassifier = if (buildDevJar) "dev" else "remap-input"
+            destinationDirectory = layout.buildDirectory.dir("devlibs")
+        }
+    }
+
+    withType<AbstractArchiveTask>().matching {
+        it.name == "remapJar" || it.name == "remapSourcesJar"
+    }.configureEach {
+        destinationDirectory = rootProject.layout.buildDirectory.dir("libs")
     }
 }
