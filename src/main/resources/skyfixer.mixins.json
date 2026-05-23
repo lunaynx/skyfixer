@@ -1,9 +1,9 @@
 {
   "required": true,
-  "package": "com.example.mixin",
+  "package": "dev.luna.skyfixer.mixin",
   "compatibilityLevel": "${java}",
-  "mixins": [
-    "ExampleMixin"
+  "client": [
+    "ClientConfigurationPacketListenerImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1
