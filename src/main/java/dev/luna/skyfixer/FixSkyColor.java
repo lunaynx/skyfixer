@@ -7,15 +7,17 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.configuration.ClientboundRegistryDataPacket;
 
 public final class FixSkyColor {
+    private static final String FOG_COLOR_ATTRIBUTE = "minecraft:visual/fog_color";
     private static final String SKY_COLOR_ATTRIBUTE = "minecraft:visual/sky_color";
     private static final String ATTRIBUTES = "attributes";
     private static final String EFFECTS = "effects";
+    private static final String LEGACY_FOG_COLOR = "fog_color";
     private static final String LEGACY_SKY_COLOR = "sky_color";
 
     private FixSkyColor() {
     }
 
-    public static void migrateLegacyBiomeSkyColor(ClientboundRegistryDataPacket packet) {
+    public static void migrateLegacyBiomeColors(ClientboundRegistryDataPacket packet) {
         if (packet.registry() != Registries.BIOME) {
             return;
         }
@@ -32,8 +34,9 @@ public final class FixSkyColor {
             return;
         }
 
+        Tag legacyFogColor = effects.get(LEGACY_FOG_COLOR);
         Tag legacySkyColor = effects.get(LEGACY_SKY_COLOR);
-        if (legacySkyColor == null) {
+        if (legacyFogColor == null && legacySkyColor == null) {
             return;
         }
 
@@ -45,8 +48,17 @@ public final class FixSkyColor {
             data.put(ATTRIBUTES, attributes);
         }
 
-        if (!attributes.contains(SKY_COLOR_ATTRIBUTE)) {
-            attributes.put(SKY_COLOR_ATTRIBUTE, legacySkyColor.copy());
+        migrateLegacyColor(attributes, legacyFogColor, FOG_COLOR_ATTRIBUTE);
+        migrateLegacyColor(attributes, legacySkyColor, SKY_COLOR_ATTRIBUTE);
+    }
+
+    private static void migrateLegacyColor(
+        CompoundTag attributes,
+        Tag legacyColor,
+        String attribute
+    ) {
+        if (legacyColor != null && !attributes.contains(attribute)) {
+            attributes.put(attribute, legacyColor.copy());
         }
     }
 }

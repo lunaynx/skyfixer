@@ -3,7 +3,7 @@
   "id": "${id}",
   "version": "${version}",
   "name": "${name}",
-  "description": "Migrates legacy biome sky_color data to the visual sky color attribute.",
+  "description": "Migrates legacy biome fog_color and sky_color data to visual color attributes.",
   "authors": [
     "Luna <lunaynx@gmail.com>"
   ],
