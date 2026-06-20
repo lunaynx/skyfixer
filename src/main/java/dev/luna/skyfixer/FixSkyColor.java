@@ -5,10 +5,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.configuration.ClientboundRegistryDataPacket;
+import net.minecraft.resources.Identifier;
 
 public final class FixSkyColor {
-    private static final String FOG_COLOR_ATTRIBUTE = "minecraft:visual/fog_color";
-    private static final String SKY_COLOR_ATTRIBUTE = "minecraft:visual/sky_color";
+    private static final Identifier FOG_COLOR_ATTRIBUTE = Identifier.withDefaultNamespace("visual/fog_color");
+    private static final Identifier SKY_COLOR_ATTRIBUTE = Identifier.withDefaultNamespace("visual/sky_color");
     private static final String ATTRIBUTES = "attributes";
     private static final String EFFECTS = "effects";
     private static final String LEGACY_FOG_COLOR = "fog_color";
@@ -55,10 +56,25 @@ public final class FixSkyColor {
     private static void migrateLegacyColor(
         CompoundTag attributes,
         Tag legacyColor,
-        String attribute
+        Identifier attribute
     ) {
-        if (legacyColor != null && !attributes.contains(attribute)) {
-            attributes.put(attribute, legacyColor.copy());
+        if (legacyColor != null && !containsAttribute(attributes, attribute)) {
+            attributes.put(attribute.toString(), legacyColor.copy());
         }
+    }
+
+    private static boolean containsAttribute(CompoundTag attributes, Identifier attribute) {
+        if (attributes.contains(attribute.toString())) {
+            return true;
+        }
+
+        for (String key : attributes.keySet()) {
+            Identifier keyId = Identifier.tryParse(key);
+            if (attribute.equals(keyId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
